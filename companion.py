@@ -28,7 +28,7 @@ class WinBackend:
     def __init__(self):
         self.cfg = settings.load()
         self.controls = {k: (lo, hi, self.cfg["controls"][k]) for k, (_, lo, hi) in settings.CONTROLS.items()}
-        self.shm = None
+        self.shm, self.beat, self.beat_t = None, None, 0.0
 
     def set(self, name, value):
         self.cfg["controls"][name] = value
@@ -37,7 +37,7 @@ class WinBackend:
     def set_mode(self, width, fps):
         self.cfg["width"], self.cfg["fps"] = width, fps
         settings.save(self.cfg)
-        self.shm = None  # the service recreates the shared memory at the new size
+        self._close()  # the service recreates the shared memory at the new size
 
     def frame(self):
         import ctypes
@@ -52,8 +52,21 @@ class WinBackend:
             hdr.close()
             self.shm = (mmap.mmap(-1, off + w * hh * 3, tagname=self.SHM), off, w, hh)
         m, off, w, h = self.shm
+        # The service bumps a heartbeat byte every 20 ms. If it stops, the service died or restarted:
+        # drop our mapping, or we'd keep the stale one alive and block the new instance from starting.
+        now = time.monotonic()
+        if m[14] != self.beat:
+            self.beat, self.beat_t = m[14], now
+        elif now - self.beat_t > 1.0:
+            self._close()
+            return None
         m[13] = 1  # mark "receiver alive" so the service streams while the preview is open
         return np.frombuffer(m[off:off + w * h * 3], np.uint8).reshape(h, w, 3)
+
+    def _close(self):
+        if self.shm:
+            self.shm[0].close()
+        self.shm, self.beat, self.beat_t = None, None, time.monotonic()
 
 
 class LinuxBackend:

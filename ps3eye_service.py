@@ -23,6 +23,8 @@ POLL = 0.25
 os.makedirs(settings.DIR, exist_ok=True)
 logging.basicConfig(filename=os.path.join(settings.DIR, "service.log"), level=logging.INFO,
                     format="%(asctime)s %(message)s")
+# --noconsole build: without this an uncaught error would vanish without a trace
+sys.excepthook = lambda *exc: logging.critical("errore fatale", exc_info=exc)
 
 
 class VCam:
@@ -39,9 +41,17 @@ class VCam:
     def resize(self, width):
         if self.h:
             self.sc.scDeleteCamera(self.h)
-        self.h = self.sc.scCreateCamera(width, width * 3 // 4, 0.0)  # 0 = push frames as they arrive
-        if not self.h:
-            sys.exit("camera virtuale già in uso da un'altra istanza")
+        # Fails while an app still maps the previous instance's shared memory (e.g. the companion or a
+        # call left open across a service restart): wait for it to let go instead of exiting.
+        attempt = 0
+        while True:
+            self.h = self.sc.scCreateCamera(width, width * 3 // 4, 0.0)  # 0 = push frames as they arrive
+            if self.h:
+                break
+            if attempt % 30 == 0:
+                logging.warning("camera virtuale ancora occupata da un'app: riprovo")
+            attempt += 1
+            time.sleep(2)
         self.width = width
 
     def pulled(self):
@@ -52,6 +62,13 @@ class VCam:
 
 
 def main():
+    # the logon/watchdog task starts us every few minutes: leave quietly if already running
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.CreateMutexW.restype = ctypes.c_void_p
+    _mutex = k32.CreateMutexW(None, False, r"Local\PS3EyeService")  # held until process exit
+    if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
+        return
+    logging.info("servizio avviato (pid %d)", os.getpid())
     vcam = VCam()
     cfg, cfg_t = settings.load(), settings.mtime()
     vcam.resize(cfg["width"])

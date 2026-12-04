@@ -55,8 +55,14 @@ La scelta resta salvata nel sistema: vale dopo i riavvii e su qualsiasi porta US
    ```
 3. Fine. Nelle app compare **"PS3 Eye Camera"** come videocamera e **"Microfono (USB Camera-B4.09.24.1)"** come microfono.
 
-L'installazione copia i file in `%LOCALAPPDATA%\PS3Eye\app` (la cartella scaricata si può cancellare), avvia il
-servizio all'accesso e crea nel menu Start il collegamento **PS3 Eye** (il companion).
+L'installazione copia i file in `%LOCALAPPDATA%\PS3Eye\app` (la cartella scaricata si può cancellare) e crea
+nel menu Start il collegamento **PS3 Eye** (il companion). Il servizio parte con l'operazione pianificata
+**PS3Eye Camera** all'accesso e allo sblocco del PC, e ogni 5 minuti viene controllato e riavviato se si è fermato.
+
+> ⚠️ Esegui `install.ps1` da una normale finestra PowerShell o da Esplora file. Non usare il terminale integrato
+> di app distribuite come pacchetto MSIX (alcuni IDE e assistenti AI): Windows ne "virtualizza" la cartella
+> AppData. L'installazione sembra riuscita, ma dopo il riavvio non funziona nulla. Se lo rileva, l'installer si
+> ferma con un messaggio.
 
 **Disinstallazione:** `install.ps1 -Uninstall`. Per tornare al driver originale, in Gestione dispositivi disinstalla
 "USB Camera-B4.09.24.1" (Interface 0) spuntando la rimozione del driver.
@@ -85,6 +91,7 @@ servizio all'accesso e crea nel menu Start il collegamento **PS3 Eye** (il compa
 | Sintomo | Soluzione |
 |---|---|
 | "PS3 Eye Camera" non compare | Riesegui `install.ps1`; chiudi e riapri l'app. Le app a 32 bit non vedono la camera: servono app a 64 bit (Zoom, Teams e i browser lo sono). |
+| Dopo il riavvio non funziona | In *Utilità di pianificazione* l'operazione **PS3Eye Camera** deve avere risultato `0x0` o `0x41301` (in esecuzione). `0x80070002` (file non trovato) significa che l'installazione è finita in un contenitore: riesegui `install.ps1` da una normale PowerShell (vedi l'avviso sopra). Il driver di Zadig resta valido dopo i riavvii e non c'entra. |
 | Immagine nera o "camera non disponibile" | Controlla `%LOCALAPPDATA%\PS3Eye\service.log`. Se riporta "PS3 Eye non trovata", rifai il passo 1 (Zadig). |
 | Il microfono è sparito | In Zadig era stata scelta l'interfaccia sbagliata: in Gestione dispositivi disinstalla il driver dell'Interface 1 e ricollega la camera. |
 | Immagine scura | Nel companion attiva *Esposizione/guadagno auto* oppure alza *Gamma*. La PS3 Eye vuole luce: in una stanza buia anche 30 fps danno un'immagine migliore. |

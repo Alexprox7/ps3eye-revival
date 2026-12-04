@@ -10,7 +10,9 @@ $msbuild = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere
 & $msbuild vcam\softcam.sln /t:softcam /p:Configuration=Release /p:Platform=x64 /p:PostBuildEventUseInBuild=false /m /v:minimal /nologo
 if (-not (Test-Path vcam\x64\Release\softcam.dll)) { throw 'build softcam.dll fallita' }
 
-$common = '--noconfirm', '--onefile', '--noconsole', '--distpath', 'build\dist', '--workpath', 'build\work', '--specpath', 'build'
+# onedir, not onefile: onefile unpacks ~70 MB to %TEMP% on every start (left behind when killed)
+# and trips antivirus heuristics more often
+$common = '--noconfirm', '--onedir', '--noconsole', '--distpath', 'build\dist', '--workpath', 'build\work', '--specpath', 'build'
 python -m PyInstaller @common --log-level WARN --name ps3eye_service --collect-all libusb_package ps3eye_service.py
 if ($LASTEXITCODE) { throw 'PyInstaller ps3eye_service fallito' }
 python -m PyInstaller @common --log-level WARN --name companion --exclude-module cv2 --collect-all sounddevice companion.py
@@ -19,7 +21,11 @@ if ($LASTEXITCODE) { throw 'PyInstaller companion fallito' }
 $out = 'release\PS3Eye'
 Remove-Item release -Recurse -Force -ErrorAction SilentlyContinue
 New-Item $out -ItemType Directory | Out-Null
-Copy-Item build\dist\ps3eye_service.exe, build\dist\companion.exe, vcam\x64\Release\softcam.dll, install.ps1, README.md, LICENSE $out
+Copy-Item build\dist\ps3eye_service "$out\service" -Recurse
+Copy-Item build\dist\companion "$out\companion" -Recurse
+Copy-Item vcam\x64\Release\softcam.dll "$out\service"
+Copy-Item install.ps1, README.md, LICENSE $out
 Copy-Item vcam\LICENSE "$out\softcam-LICENSE.txt"
 Compress-Archive "$out\*" release\PS3Eye-windows.zip
 Get-ChildItem $out | Select-Object Name, Length
+"zip: {0:N1} MB" -f ((Get-Item release\PS3Eye-windows.zip).Length / 1MB)
