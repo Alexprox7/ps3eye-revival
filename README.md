@@ -9,6 +9,8 @@ niente driver che si rompono a ogni aggiornamento.
 exposed as a "PS3 Eye Camera" DirectShow webcam usable in Zoom/Teams/Meet/Discord/OBS, plus a companion app and
 Linux PipeWire/udev setup for the 4-mic array. GPL-2.0-or-later.*
 
+![Il companion: modalità, controlli immagine, anteprima dal vivo e livelli dei 4 microfoni](docs/companion.png)
+
 ---
 
 ## Cosa ottieni
@@ -79,7 +81,8 @@ nel menu Start il collegamento **PS3 Eye** (il companion). Il servizio parte con
   - *Esposizione/guadagno auto* e *Bilanciamento bianco auto*: disattivali per regolare a mano Esposizione,
     Guadagno e i canali Rosso, Verde e Blu.
   - *Luminosità, Contrasto, Gamma*: applicati in tempo reale.
-  - Anteprima dal vivo e livelli dei 4 microfoni.
+  - Anteprima dal vivo e livelli dei 4 microfoni (screenshot in cima alla pagina). L'anteprima è
+    rallentata di proposito (~22 fps) per non pesare sulla CPU: la camera virtuale va comunque a piena velocità.
 
   Le impostazioni si salvano da sole e restano valide a ogni avvio.
 - **Suggerimenti per l'audio nelle chiamate**: il microfono ha 4 canali e le app li uniscono da sole. Teams, Zoom e
