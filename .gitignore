@@ -1,0 +1,8 @@
+vcam/x64/
+vcam/dist/
+vcam/.vs/
+vcam/**/x64/
+snapshot_*.png
+__pycache__/
+build/
+release/

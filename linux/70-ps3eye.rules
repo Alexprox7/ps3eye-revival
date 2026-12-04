@@ -1,0 +1,5 @@
+# PS3 Eye (1415:2000)
+# Keep the camera awake: USB autosuspend drops the mic/video after idle on many laptops.
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="1415", ATTR{idProduct}=="2000", TEST=="power/control", ATTR{power/control}="on"
+# Stable /dev/ps3eye and re-apply the saved controls (companion.py --apply) on every plug.
+ACTION=="add", SUBSYSTEM=="video4linux", ATTRS{idVendor}=="1415", ATTRS{idProduct}=="2000", ATTR{index}=="0", SYMLINK+="ps3eye", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="ps3eye-apply.service"
